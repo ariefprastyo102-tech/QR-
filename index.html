@@ -79,14 +79,15 @@ async function generateAll(){
   for(let i=0;i<lines.length;i++){
    const code=lines[i];work.replaceChildren();const holder=document.createElement("div");work.append(holder);
    new QRCode(holder,{text:code,width:SIZE,height:SIZE,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
-   await waitFrame();const canvas=holder.querySelector("canvas");if(!canvas)throw new Error("QR baris "+(i+1)+" gagal dibuat.");
-   zip.file(uniqueFilename(safeFilename(code),used),await canvasToBlob(canvas));
-   if(i<12)makePreview(canvas.toDataURL("image/jpeg",.92),code);
+   const canvas=holder.querySelector("canvas");if(!canvas)throw new Error("QR baris "+(i+1)+" gagal dibuat.");
+   const jpg=await canvasToBlob(canvas);
+   zip.file(uniqueFilename(safeFilename(code),used),jpg);
+   if(i<12)makePreview(URL.createObjectURL(jpg),code);
    success++;$("bar").style.width=Math.round((i+1)/lines.length*100)+"%";$("status").textContent="Membuat QR "+(i+1)+" dari "+lines.length+"...";
-   if(i%5===0)await waitFrame();
+   if((i+1)%10===0)await waitFrame();
   }
   $("status").textContent="Mengemas file ZIP...";
-  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:4}});
+  const blob=await zip.generateAsync({type:"blob",compression:"STORE"},meta=>{$("bar").style.width=Math.round(meta.percent)+"%";$("status").textContent="Mengemas ZIP "+Math.round(meta.percent)+"%..."});
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="QR_BARCODE_MASSAL.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   $("status").textContent=success+" QR berhasil dibuat. ZIP mulai diunduh.";
   $("stats").hidden=false;$("stats").innerHTML='<div class="stat"><b>'+success+'</b> QR berhasil</div><div class="stat"><b>JPG</b> Semua gambar</div><div class="stat"><b>ZIP</b> File unduhan</div>';
