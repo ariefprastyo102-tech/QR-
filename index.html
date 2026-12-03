@@ -60,7 +60,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 </main>
 <div id="qr-work"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),SIZE=400;
@@ -70,7 +70,7 @@ function canvasToBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?reso
 const waitFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 function makePreview(src,code){const card=document.createElement("div");card.className="item";const img=document.createElement("img");img.src=src;img.alt="QR "+code;const cap=document.createElement("div");cap.textContent=code;card.append(img,cap);$("preview").append(card)}
 async function generateAll(){
- if(typeof QRCode==="undefined"||typeof JSZip==="undefined"){$("status").textContent="Library gagal dimuat. Periksa koneksi internet.";return}
+ if(typeof qrcode==="undefined"||typeof JSZip==="undefined"){$("status").textContent="Library gagal dimuat. Periksa koneksi internet.";return}
  const lines=$("codes").value.split(/\r\n|\n|\r/).filter(line=>line.trim()!=="");
  if(!lines.length){$("status").textContent="Masukkan kode terlebih dahulu.";return}
  $("generate").disabled=$("clear").disabled=true;$("preview").replaceChildren();$("stats").hidden=true;$("progress").style.display="block";$("bar").style.width="0%";
@@ -78,14 +78,18 @@ async function generateAll(){
  try{
   for(let i=0;i<lines.length;i++){
    const code=lines[i];work.replaceChildren();const holder=document.createElement("div");work.append(holder);
-   const qrCode=new QRCode(holder,{text:code,width:SIZE,height:SIZE,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
-   const qrCanvas=holder.querySelector("canvas");if(!qrCanvas)throw new Error("QR baris "+(i+1)+" gagal dibuat.");
-   // Tambahkan quiet zone putih standar 4 modul di sekeliling QR.
-   const qrCount=qrCode._oQRCode.getModuleCount();
-   const moduleSize=SIZE/(qrCount+8),drawSize=moduleSize*qrCount,margin=moduleSize*4;
-   const canvas=document.createElement("canvas");canvas.width=SIZE;canvas.height=SIZE;
+   // Gunakan mode alfanumerik untuk kode huruf kapital/angka agar pola QR lebih ringkas.
+   const mode=/^[0-9A-Z $%*+\\-./:]+$/.test(code)?"Alphanumeric":"Byte";
+   const qrCode=qrcode(0,"M");qrCode.addData(code,mode);qrCode.make();
+   const qrCount=qrCode.getModuleCount(),canvas=document.createElement("canvas");canvas.width=SIZE;canvas.height=SIZE;
    const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,SIZE,SIZE);
-   ctx.imageSmoothingEnabled=false;ctx.drawImage(qrCanvas,margin,margin,drawSize,drawSize);
+   // Quiet zone putih 4 modul; gambar kotak tanpa blur.
+   ctx.fillStyle="#000000";
+   for(let y=0;y<qrCount;y++)for(let x=0;x<qrCount;x++)if(qrCode.isDark(y,x)){
+    const x1=Math.round((x+4)*SIZE/(qrCount+8)),y1=Math.round((y+4)*SIZE/(qrCount+8));
+    const x2=Math.round((x+5)*SIZE/(qrCount+8)),y2=Math.round((y+5)*SIZE/(qrCount+8));
+    ctx.fillRect(x1,y1,x2-x1,y2-y1);
+   }
    const jpg=await canvasToBlob(canvas);
    zip.file(uniqueFilename(safeFilename(code),used),jpg);
    if(i<12)makePreview(URL.createObjectURL(jpg),code);
