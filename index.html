@@ -79,7 +79,15 @@ async function generateAll(){
   for(let i=0;i<lines.length;i++){
    const code=lines[i];work.replaceChildren();const holder=document.createElement("div");work.append(holder);
    new QRCode(holder,{text:code,width:SIZE,height:SIZE,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
-   const canvas=holder.querySelector("canvas");if(!canvas)throw new Error("QR baris "+(i+1)+" gagal dibuat.");
+   const qrCanvas=holder.querySelector("canvas");if(!qrCanvas)throw new Error("QR baris "+(i+1)+" gagal dibuat.");
+   // Tambahkan quiet zone putih standar 4 modul di sekeliling QR.
+   const moduleCount=Math.round(qrCanvas.width/(qrCanvas.width/qrCanvas.height)); 
+   const qrModules=holder.querySelector("table")?.rows?.length ||  qrCanvas.width;
+   const qrCount=(holder.firstChild && holder.firstChild._oQRCode && holder.firstChild._oQRCode.getModuleCount()) ||  qrModules;
+   const moduleSize=SIZE/(qrCount+8),drawSize=moduleSize*qrCount,margin=moduleSize*4;
+   const canvas=document.createElement("canvas");canvas.width=SIZE;canvas.height=SIZE;
+   const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,SIZE,SIZE);
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(qrCanvas,margin,margin,drawSize,drawSize);
    const jpg=await canvasToBlob(canvas);
    zip.file(uniqueFilename(safeFilename(code),used),jpg);
    if(i<12)makePreview(URL.createObjectURL(jpg),code);
