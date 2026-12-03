@@ -63,7 +63,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),SIZE=1000;
+const $=id=>document.getElementById(id),SIZE=400;
 function safeFilename(v){return (v.replace(/[\\/:*?"<>|]/g,"_").replace(/[. ]+$/g,"")||"kode").slice(0,120)}
 function uniqueFilename(base,used){let name=base,n=2;while(used.has(name.toLowerCase()))name=base+"_"+n++;used.add(name.toLowerCase());return name+".jpg"}
 function canvasToBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Gagal membuat JPG.")),"image/jpeg",.96))}
